@@ -2,6 +2,7 @@
 // (array) before this file runs — see index.html script order.
 
 const CATEGORY_ORDER = [
+  'PVK',
   'Gleichstromkreise',
   'Elektrische & magnetische Felder',
   'Induktion',
