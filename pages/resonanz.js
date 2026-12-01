@@ -46,7 +46,7 @@
     for (const [f, p] of prefixes) {
       if (Math.abs(v) >= f * 0.9999) {
         const x = v / f;
-        return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(/\.?0+$/, '') + ' ' + p + unit;
+        return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + ' ' + p + unit;
       }
     }
     return v.toExponential(1) + ' ' + unit;
@@ -66,7 +66,7 @@
 .rz-tap small{font-weight:500;opacity:.8;margin-left:5px}
 .rz-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
 @media (max-width:900px){.rz-grid{grid-template-columns:1fr}}
-.rz-cap{font:600 11px var(--mono);color:var(--fg-mute);text-transform:uppercase;letter-spacing:.05em;margin:0 0 5px 2px}
+.rz-cap{font:600 11px var(--mono);color:var(--fg-mute);text-transform:none;letter-spacing:.05em;margin:0 0 5px 2px}
 .rz-msg{min-height:44px;margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c2);font-size:13.5px}
 .rz-msg b{color:var(--fg)}
 .rz-scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0 12px}
@@ -77,6 +77,7 @@
 .rz-ftype{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .rz-verdict{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13.5px;border:1px solid var(--line);background:var(--bg)}
 .rz-verdict.ok{border-left:4px solid var(--ok)}.rz-verdict.bad{border-left:4px solid var(--bad)}.rz-verdict.info{border-left:4px solid var(--c2)}
+.rz-panel .rlabel{text-transform:none}
 .rz-audio{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
 `));
   }
@@ -107,7 +108,7 @@
       container.appendChild(el('h2', {}, [el('span', { class: 'h2-num' }, '1 ·'), 'Frequenz-Labor']));
       container.appendChild(el('p', {}, ['Zieh am ', el('strong', {}, 'ω-Regler'), ' oder drück ', el('strong', {}, '▶ Durchfahren'), '. Alle vier Bilder hängen zusammen: Was links im Stromkreis passiert, siehst du rechts als Zeiger, als Bode-Plot und als Zeitsignal.']));
 
-      const panel = el('div', { class: 'sim-panel' });
+      const panel = el('div', { class: 'sim-panel rz-panel' });
       container.appendChild(panel);
 
       const toolbar = el('div', { class: 'sim-toolbar' });
@@ -132,7 +133,7 @@
         wrap.appendChild(cv); box.appendChild(wrap); grid.appendChild(box);
         return { cv, ctx: setupCanvas(cv, h), h };
       };
-      const P1 = mk('Stromkreis (Animation verlangsamt)', 260);
+      const P1 = mk('Stromkreis (Animation verlangsamt)', 280);
       const P2 = mk('Zeigerdiagramm (Referenz: Strom î)', 260);
       const P3 = mk('Bode-Plot |H(ω)| und Phase', 260);
       const P4 = mk('Zeitsignal: Eingang u₀(t) und Ausgang u₂(t)', 260);
@@ -186,7 +187,7 @@
       function drawCircuit(v, s) {
         const { cv, ctx, h } = P1; const W = cssW(cv);
         ctx.clearRect(0, 0, W, h);
-        const x0 = 70, x1 = W - 70, y0 = 46, y1 = h - 46;
+        const x0 = 70, x1 = W - 70, y0 = 58, y1 = h - 46;
         const xm = (x0 + x1) / 2;
         // Bauteilpositionen: Quelle links, L oben links, C oben rechts, R rechts
         const pos = { L: [x0 + (x1 - x0) * 0.3, y0], C: [x0 + (x1 - x0) * 0.7, y0], R: [x1, (y0 + y1) / 2] };
@@ -234,25 +235,83 @@
           ctx.fillStyle = col;
           ctx.fillText(`${label} = ${mag >= 10 ? mag.toFixed(0) : mag.toFixed(2)} V${mag > 2 ? ' ▸' : ''}`, x, below ? by + 20 : by - 5);
         };
-        bar(pos.L[0], pos.L[1], cabs(s.uL), COLORS.violet, '|û_L|');
-        bar(pos.C[0], pos.C[1], cabs(s.uC), COLORS.cyan, '|û_C|');
+        bar(pos.L[0], pos.L[1] + 34, cabs(s.uL), COLORS.violet, '|û_L|', true);
+        bar(pos.C[0], pos.C[1] + 34, cabs(s.uC), COLORS.cyan, '|û_C|', true);
         ctx.save(); ctx.textAlign = 'left';
         const mR = cabs(s.uR);
-        ctx.fillStyle = COLORS.amber; ctx.textAlign = 'right'; ctx.fillText(`|û_R| = ${mR.toFixed(2)} V`, x1 - 28, pos.R[1] + 4);
+        ctx.fillStyle = COLORS.amber; ctx.textAlign = 'right'; ctx.fillText(`|û_R| = ${mR.toFixed(2)} V`, x1 - 24, y1 - 12);
         ctx.restore();
         // Stromfluss: Punkte, die mit ihrer Amplitude hin- und herpendeln
         const path = makePath([
           { x1: x0, y1: y1, x2: x0, y2: y0 }, { x1: x0, y1: y0, x2: x1, y2: y0 },
           { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 },
         ]);
-        const N = 22, disp = 0.035 * Math.min(iAmp, 1.2) * Math.sin(st.phase + carg(s.i));
-        ctx.fillStyle = COLORS.amber;
+        // --- Wer sperrt? Netto-Blindwiderstand X = ωL − 1/(ωC) gegen R ---
+        const XL = v.w * v.L, XC = 1 / (v.w * v.Cc), X = XL - XC;
+        const block = Math.max(0, Math.min(1, 1 - iAmp));        // 0 = frei, 1 = gesperrt
+        const who = Math.abs(X) < 1e-12 ? null : (X < 0 ? 'C' : 'L');
+        const font = getComputedStyle(document.body).fontFamily;
+        // rote Sperr-Aura um das sperrende Bauteil
+        if (who && block > 0.15) {
+          const [cx, cy] = pos[who];
+          const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 46);
+          g.addColorStop(0, COLORS.red); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.save(); ctx.globalAlpha = 0.55 * block; ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(cx, cy, 46, 0, 7); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.globalAlpha = Math.min(1, 0.3 + block);
+          ctx.fillStyle = COLORS.red; ctx.font = '700 12px ' + font; ctx.textAlign = 'center';
+          ctx.fillText(who === 'C' ? '⛔ C sperrt' : '⛔ L sperrt', cx, cy + 34);
+          ctx.restore();
+        }
+        // Kondensator: Ladung auf den Platten (∝ û_C, schwingt mit)
+        (() => {
+          const [cx, cy] = pos.C;
+          const q = cabs(s.uC) * Math.cos(st.phase + carg(s.uC));      // momentane Ladung (normiert)
+          const n = Math.min(7, Math.round(Math.abs(q) * 4));
+          ctx.font = '700 11px ' + font; ctx.textAlign = 'center';
+          for (let k = 0; k < n; k++) {
+            const yy = cy - 12 + (24 / Math.max(1, n - 1)) * k + (n === 1 ? 12 : 0);
+            ctx.fillStyle = q > 0 ? COLORS.red : COLORS.cyan; ctx.fillText(q > 0 ? '+' : '–', cx - 12, yy + 4);
+            ctx.fillStyle = q > 0 ? COLORS.cyan : COLORS.red; ctx.fillText(q > 0 ? '–' : '+', cx + 12, yy + 4);
+          }
+        })();
+        // Spule: Magnetfeldringe (∝ Strom) — Feld kann sich nicht schnell ändern ⇒ Bremse
+        (() => {
+          const [cx, cy] = pos.L;
+          const b = Math.min(1, iAmp) * Math.abs(Math.cos(st.phase + carg(s.i)));
+          ctx.save(); ctx.strokeStyle = COLORS.violet; ctx.lineWidth = 1.3;
+          for (let k = 1; k <= 3; k++) {
+            ctx.globalAlpha = 0.6 * b / k;
+            ctx.beginPath(); ctx.ellipse(cx, cy - 2, 26 + 9 * k, 9 + 6 * k, 0, 0, 7); ctx.stroke();
+          }
+          ctx.restore();
+        })();
+        // Elektronen: Auslenkung ∝ Ladungsverschiebung; Farbe und Tempo zeigen den Strom
+        const N = 26, amp = 0.09 * Math.min(iAmp, 1.1);
+        const disp = amp * Math.sin(st.phase + carg(s.i));
+        const speed = Math.abs(Math.cos(st.phase + carg(s.i))) * Math.min(iAmp, 1);
         for (let k = 0; k < N; k++) {
           const p = path.at(k / N + disp);
-          ctx.globalAlpha = 0.25 + 0.75 * Math.min(iAmp, 1);
-          ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 + 1.6 * Math.min(iAmp, 1), 0, 7); ctx.fill();
+          // Stau: in der Nähe des sperrenden Bauteils rücken die Elektronen zusammen
+          let px = p.x, py = p.y;
+          if (who && block > 0.15) {
+            const [bx, by] = pos[who], d = Math.hypot(px - bx, py - by);
+            if (d < 120) { const f = block * 0.7 * (1 - d / 120); px += (bx - px) * f; py += (by - py) * f; }
+          }
+          ctx.globalAlpha = 0.35 + 0.65 * Math.max(speed, 0.15);
+          ctx.fillStyle = block > 0.6 ? COLORS.mute : COLORS.amber;
+          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, 7); ctx.fill();
         }
         ctx.globalAlpha = 1;
+        // Klartext unten links
+        ctx.font = '600 12px ' + font; ctx.textAlign = 'center';
+        if (who && block > 0.5) {
+          ctx.fillStyle = COLORS.red;
+          ctx.fillText(who === 'C' ? 'Stau am Kondensator: C ist schnell voll' : 'Stau an der Spule: L bremst jeden Stromwechsel', xm, 18);
+        } else if (block < 0.1) {
+          ctx.fillStyle = COLORS.green;
+          ctx.fillText('Freie Fahrt: L und C heben sich auf', xm, 18);
+        }
         // Stromanzeige
         ctx.fillStyle = COLORS.amber; ctx.textAlign = 'center'; ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
         ctx.fillText(`|î| = ${sci(cabs(s.i), 'A')}  (${(iAmp * 100).toFixed(0)} % vom Maximum)`, xm, y1 + 30);
@@ -354,7 +413,7 @@
         ctx.fillStyle = COLORS.fg;
         ctx.beginPath(); ctx.arc(xw(lw), clipM(yM(Math.log10(Math.max(cabs(H), 1e-6)))), 5, 0, 7); ctx.fill();
         ctx.beginPath(); ctx.arc(xw(lw), yP(carg(H) * 180 / Math.PI), 4, 0, 7); ctx.fill();
-        ctx.fillStyle = COLORS.dim; ctx.textAlign = 'right'; ctx.fillText('ω [rad/s] →', W - pad.r, yP(-180) + 24 > h ? h - 2 : yP(-180) + 24);
+        ctx.fillStyle = COLORS.dim; ctx.textAlign = 'right'; ctx.fillText('ω [rad/s] →', W - pad.r, pad.t + hM + 16);
       }
 
       // ---------- Zeitsignal ----------
