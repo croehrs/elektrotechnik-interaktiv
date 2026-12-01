@@ -46,5 +46,18 @@
 <script src="pages/punktregel.js"></script>
 <script src="pages/halbleiter.js"></script>
 <script src="app.js"></script>
+<!-- Besucherzähler (GoatCounter, ohne Cookies). Account: croehrs -->
+<script data-goatcounter="https://croehrs.goatcounter.com/count"
+        data-goatcounter-settings='{"no_onload": true}'
+        async src="//gc.zgo.at/count.js"></script>
+<script>
+  // Jede Unterseite (#zeiger-baukasten, #resonanz, ...) einzeln zählen
+  function gcCount() {
+    if (window.goatcounter && window.goatcounter.count)
+      goatcounter.count({ path: location.pathname + (location.hash || '#start') });
+  }
+  window.addEventListener('load', function () { setTimeout(gcCount, 500); });
+  window.addEventListener('hashchange', gcCount);
+</script>
 </body>
 </html>
